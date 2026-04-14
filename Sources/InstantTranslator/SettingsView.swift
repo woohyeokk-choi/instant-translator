@@ -2,14 +2,8 @@ import SwiftUI
 
 struct SettingsView: View {
     @State private var targetLanguage: String = AppSettings.shared.targetLanguage
+    @State private var overlayTriggerEnabled: Bool = AppSettings.shared.overlayTriggerEnabled
     @State private var showSaved: Bool = false
-
-    private let languages = [
-        "English", "Portuguese", "Spanish", "French", "German",
-        "Italian", "Chinese (Simplified)", "Chinese (Traditional)",
-        "Japanese", "Korean", "Russian", "Arabic", "Hindi",
-        "Dutch", "Swedish", "Polish", "Turkish", "Vietnamese",
-    ]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,10 +34,16 @@ struct SettingsView: View {
 
                 Section("Translation") {
                     Picker("Target Language", selection: $targetLanguage) {
-                        ForEach(languages, id: \.self) { lang in
+                        ForEach(LanguageCatalog.all, id: \.self) { lang in
                             Text(lang).tag(lang)
                         }
                     }
+
+                    Toggle("Enable drag-select preview", isOn: $overlayTriggerEnabled)
+
+                    Text("Select text on a webpage, then press Control to show a translation bubble near the selection.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
 
                 Section("Shortcuts") {
@@ -58,6 +58,13 @@ struct SettingsView: View {
                         Text("Fix Grammar")
                         Spacer()
                         Text("⌥⇧G")
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundColor(.secondary)
+                    }
+                    HStack {
+                        Text("Selection Overlay")
+                        Spacer()
+                        Text("Select + Control")
                             .font(.system(.body, design: .monospaced))
                             .foregroundColor(.secondary)
                     }
@@ -81,16 +88,18 @@ struct SettingsView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
         }
-        .frame(width: 380, height: 420)
+        .frame(width: 400, height: 470)
         .onAppear { load() }
     }
 
     private func load() {
         targetLanguage = AppSettings.shared.targetLanguage
+        overlayTriggerEnabled = AppSettings.shared.overlayTriggerEnabled
     }
 
     private func save() {
         AppSettings.shared.targetLanguage = targetLanguage
+        AppSettings.shared.overlayTriggerEnabled = overlayTriggerEnabled
         withAnimation {
             showSaved = true
         }

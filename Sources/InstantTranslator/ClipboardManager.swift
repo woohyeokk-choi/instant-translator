@@ -46,16 +46,19 @@ class ClipboardManager {
         pasteboard.setString(text, forType: .string)
     }
 
-    func simulateCopy() async {
-        // Release all modifier keys first so Cmd+C is clean
-        releaseAllModifiers()
-        try? await Task.sleep(nanoseconds: 50_000_000) // 50ms wait for keys to release
+    func simulateCopy(releasingModifiers: Bool = true) async {
+        if releasingModifiers {
+            releaseAllModifiers()
+            try? await Task.sleep(nanoseconds: 50_000_000) // 50ms wait for keys to release
+        }
         simulateKeyCombo(keyCode: 0x08, flags: .maskCommand) // C
     }
 
-    func simulatePaste() async {
-        releaseAllModifiers()
-        try? await Task.sleep(nanoseconds: 50_000_000) // 50ms
+    func simulatePaste(releasingModifiers: Bool = true) async {
+        if releasingModifiers {
+            releaseAllModifiers()
+            try? await Task.sleep(nanoseconds: 50_000_000) // 50ms
+        }
         simulateKeyCombo(keyCode: 0x09, flags: .maskCommand) // V
     }
 

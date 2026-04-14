@@ -17,34 +17,19 @@ class TranslationService {
         guard !isProcessing else { return }
         isProcessing = true
 
-        let previousChangeCount = clipboardManager.currentChangeCount()
-
         defer {
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
-                // Don't restore clipboard - keep translation for multiple pastes
                 self.isProcessing = false
             }
         }
 
         statusBarController.setIcon(.loading)
 
-        // Simulate Cmd+C to copy selected text
-        await clipboardManager.simulateCopy()
-
-        // Wait for clipboard to update
-        let changed = await clipboardManager.waitForClipboardChange(previousChangeCount: previousChangeCount)
-        guard changed, let selectedText = clipboardManager.readText(), !selectedText.isEmpty else {
-            statusBarController.showError("No text selected")
-            return
-        }
-
-        // Send to Claude API
         do {
-            let targetLanguage = AppSettings.shared.targetLanguage
-            let result = try await apiClient.send(text: selectedText, mode: mode, targetLanguage: targetLanguage)
+            let selectedText = try await captureSelectedText(preservingClipboard: false)
+            let result = try await translate(text: selectedText, mode: mode)
 
-            // Write result to clipboard and paste
             clipboardManager.writeText(result)
             try? await Task.sleep(nanoseconds: 50_000_000) // 50ms
             await clipboardManager.simulatePaste()
@@ -54,6 +39,29 @@ class TranslationService {
             statusBarController.showError(error.errorDescription ?? "Unknown error")
         } catch {
             statusBarController.showError("Error: \(error.localizedDescription)")
+        }
+    }
+
+    func translateSelectionForOverlay(mode: TranslationMode) async throws -> String {
+        guard !isProcessing else {
+            throw TranslationError.busy
+        }
+
+        isProcessing = true
+        statusBarController.setIcon(.loading)
+
+        defer {
+            isProcessing = false
+        }
+
+        do {
+            let selectedText = try await captureSelectedText(preservingClipboard: true)
+            let result = try await translate(text: selectedText, mode: mode)
+            statusBarController.setIcon(.idle)
+            return result
+        } catch {
+            statusBarController.setIcon(.idle)
+            throw error
         }
     }
 
@@ -67,27 +75,49 @@ class TranslationService {
 
         statusBarController.setIcon(.loading)
 
-        // Read directly from clipboard
         guard let clipboardText = clipboardManager.readText(), !clipboardText.isEmpty else {
             statusBarController.showError("Clipboard is empty")
             statusBarController.setIcon(.idle)
             return
         }
 
-        // Send to Claude API
         do {
-            let targetLanguage = AppSettings.shared.targetLanguage
-            let result = try await apiClient.send(text: clipboardText, mode: mode, targetLanguage: targetLanguage)
+            let result = try await translate(text: clipboardText, mode: mode)
 
-            // Write result back to clipboard
             clipboardManager.writeText(result)
 
             statusBarController.setIcon(.idle)
-            // Success - result is now in clipboard ready to paste
         } catch let error as TranslationError {
             statusBarController.showError(error.errorDescription ?? "Unknown error")
         } catch {
             statusBarController.showError("Error: \(error.localizedDescription)")
         }
+    }
+
+    private func captureSelectedText(preservingClipboard: Bool) async throws -> String {
+        let previousChangeCount = clipboardManager.currentChangeCount()
+        let clipboardSnapshot = preservingClipboard ? clipboardManager.saveClipboard() : []
+
+        await clipboardManager.simulateCopy()
+        let changed = await clipboardManager.waitForClipboardChange(previousChangeCount: previousChangeCount)
+
+        defer {
+            if preservingClipboard {
+                clipboardManager.restoreClipboard(clipboardSnapshot)
+            }
+        }
+
+        guard changed,
+              let selectedText = clipboardManager.readText(),
+              !selectedText.isEmpty else {
+            throw TranslationError.noTextSelected
+        }
+
+        return selectedText
+    }
+
+    private func translate(text: String, mode: TranslationMode) async throws -> String {
+        let targetLanguage = AppSettings.shared.targetLanguage
+        return try await apiClient.send(text: text, mode: mode, targetLanguage: targetLanguage)
     }
 }

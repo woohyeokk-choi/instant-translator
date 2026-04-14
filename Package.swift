@@ -1,14 +1,19 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 5.7
 import PackageDescription
 
 let package = Package(
     name: "InstantTranslator",
-    platforms: [
-        .macOS(.v13)
-    ],
-    targets: [
-        .executableTarget(
+    products: [
+        .executable(
             name: "InstantTranslator",
+            targets: ["InstantTranslator"]
+        )
+    ],
+    dependencies: [],
+    targets: [
+        .target(
+            name: "InstantTranslator",
+            dependencies: [],
             path: "Sources/InstantTranslator",
             linkerSettings: [
                 .linkedFramework("Carbon"),

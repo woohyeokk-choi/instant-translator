@@ -2,6 +2,7 @@ import Foundation
 
 enum TranslationError: LocalizedError {
     case noTextSelected
+    case busy
     case cliNotFound
     case cliError(statusCode: Int, message: String)
     case networkError(underlying: Error)
@@ -12,6 +13,8 @@ enum TranslationError: LocalizedError {
         switch self {
         case .noTextSelected:
             return "No text selected"
+        case .busy:
+            return "Translation already in progress"
         case .cliNotFound:
             return "Claude CLI not found. Install it from https://docs.anthropic.com/en/docs/claude-code or run: brew install anthropics/claude/claude"
         case .cliError(let code, let msg):

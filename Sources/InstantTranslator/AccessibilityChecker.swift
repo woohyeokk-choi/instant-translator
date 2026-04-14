@@ -8,7 +8,7 @@ struct AccessibilityChecker {
         if !trusted {
             let alert = NSAlert()
             alert.messageText = "Accessibility Permission Required"
-            alert.informativeText = "InstantTranslator needs Accessibility permission to capture selected text and simulate keyboard shortcuts.\n\nPlease enable it in System Settings > Privacy & Security > Accessibility."
+            alert.informativeText = "InstantTranslator needs Accessibility permission to capture selected text, detect selection context, and simulate keyboard shortcuts.\n\nPlease enable it in System Settings > Privacy & Security > Accessibility."
             alert.alertStyle = .warning
             alert.addButton(withTitle: "Open System Settings")
             alert.addButton(withTitle: "Later")

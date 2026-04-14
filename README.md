@@ -2,7 +2,7 @@
 
 https://github.com/user-attachments/assets/005f94c7-b8b8-4977-883d-f5888ac81843
 
-A lightweight macOS menu bar app that instantly translates selected text or fixes grammar using Claude AI.
+A lightweight macOS menu bar app that instantly translates selected text, previews webpage translations in an overlay bubble, or fixes grammar using Claude AI.
 
 Select any text, press a shortcut, and the translation replaces your selection in-place. No copy-pasting, no switching apps.
 
@@ -12,6 +12,7 @@ Select any text, press a shortcut, and the translation replaces your selection i
 <img width="307" height="324" alt="Screenshot 2026-02-20 at 14 22 57" src="https://github.com/user-attachments/assets/67c9a54f-48c4-47ba-920d-2843119e1dd6" />
 
 - **Instant Translation** &mdash; Select text anywhere, press `⌥⇧T`, and it gets translated and pasted back automatically
+- **Selection Overlay Preview** &mdash; Select text on a webpage, press `Control`, and view a translation bubble near the selection
 - **Grammar Fix** &mdash; Press `⌥⇧G` to fix grammar and spelling in selected text
 - **Paste & Translate** &mdash; Translate or fix text already in your clipboard from the menu bar
 - **18 Languages** &mdash; English, Portuguese, Spanish, French, German, Italian, Chinese, Japanese, Korean, Russian, Arabic, Hindi, Dutch, Swedish, Polish, Turkish, Vietnamese
@@ -50,6 +51,7 @@ Select any text, press a shortcut, and the translation replaces your selection i
 |----------|--------|
 | `⌥⇧T` | Translate selected text |
 | `⌥⇧G` | Fix grammar in selected text |
+| `Select text` + `Control` | Show translation overlay preview |
 
 You can also right-click the menu bar icon for **Paste and Translate** or **Paste and Fix Grammar** options.
 
@@ -57,14 +59,21 @@ You can also right-click the menu bar icon for **Paste and Translate** or **Past
 
 Click the menu bar icon > **Settings** to change the target language.
 
+### Overlay preview
+
+1. Select text in Safari or Chrome
+2. Press `Control`
+3. Read the translated preview bubble near the selection
+4. Click the bubble to copy the translated text
+
 ## How it works
 
 InstantTranslator uses the Claude Code CLI with the `claude-haiku-4-5` model for fast, low-latency responses. When triggered:
 
 1. Copies selected text via simulated `⌘C`
 2. Sends it to Claude Haiku for translation/correction
-3. Writes the result to the clipboard
-4. Pastes it back via simulated `⌘V`
+3. Either pastes the result back into the current app or shows it in a floating overlay bubble
+4. Restores the clipboard after overlay previews so previews do not disturb normal clipboard usage
 
 ## Installing to Applications
 

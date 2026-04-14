@@ -13,13 +13,7 @@ class StatusBarController: NSObject {
     private let onPasteAndTranslate: () -> Void
     private let onPasteAndFixGrammar: () -> Void
     private var errorMenuItem: NSMenuItem?
-
-    private let languages = [
-        "English", "Portuguese", "Spanish", "French", "German",
-        "Italian", "Chinese (Simplified)", "Chinese (Traditional)",
-        "Japanese", "Korean", "Russian", "Arabic", "Hindi",
-        "Dutch", "Swedish", "Polish", "Turkish", "Vietnamese",
-    ]
+    private var overlayToggleItem: NSMenuItem?
 
     init(onSettings: @escaping () -> Void,
          onQuit: @escaping () -> Void,
@@ -51,6 +45,7 @@ class StatusBarController: NSObject {
         // Keyboard shortcuts info
         menu.addItem(NSMenuItem(title: "⌥⇧T  Translate Selected", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "⌥⇧G  Fix Grammar", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Select + Control  Preview Translation", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
 
         // Paste and translate options
@@ -67,7 +62,7 @@ class StatusBarController: NSObject {
         // Language switcher submenu
         let languageItem = NSMenuItem(title: "Target Language", action: nil, keyEquivalent: "")
         let languageMenu = NSMenu()
-        for lang in languages {
+        for lang in LanguageCatalog.all {
             let item = NSMenuItem(title: lang, action: #selector(languageSelected(_:)), keyEquivalent: "")
             item.target = self
             item.state = (lang == AppSettings.shared.targetLanguage) ? .on : .off
@@ -75,6 +70,11 @@ class StatusBarController: NSObject {
         }
         languageItem.submenu = languageMenu
         menu.addItem(languageItem)
+
+        let overlayToggleItem = NSMenuItem(title: "Enable Selection Overlay", action: #selector(toggleSelectionOverlay), keyEquivalent: "")
+        overlayToggleItem.target = self
+        self.overlayToggleItem = overlayToggleItem
+        menu.addItem(overlayToggleItem)
 
         menu.addItem(NSMenuItem.separator())
 
@@ -147,6 +147,11 @@ class StatusBarController: NSObject {
         updateLanguageCheckmarks()
     }
 
+    @objc private func toggleSelectionOverlay() {
+        AppSettings.shared.overlayTriggerEnabled.toggle()
+        updateOverlayCheckmark()
+    }
+
     private func updateLanguageCheckmarks() {
         guard let menu = statusItem.menu,
               let languageMenuItem = menu.item(withTitle: "Target Language"),
@@ -156,10 +161,15 @@ class StatusBarController: NSObject {
             item.state = (item.title == AppSettings.shared.targetLanguage) ? .on : .off
         }
     }
+
+    private func updateOverlayCheckmark() {
+        overlayToggleItem?.state = AppSettings.shared.overlayTriggerEnabled ? .on : .off
+    }
 }
 
 extension StatusBarController: NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         updateLanguageCheckmarks()
+        updateOverlayCheckmark()
     }
 }
